@@ -18,8 +18,16 @@ cd ppsspp
 # Apply common patches
 echo "=== Applying patches ==="
 for patch in /patches/common/*.py; do
-    [ -f "$patch" ] && python3 "$patch" && echo "Applied: $(basename $patch)"
+    [ -f "$patch" ] || continue
+    case "$(basename $patch)" in
+        skip-vulkan-probe.py) echo "Skipping: $(basename $patch) (Vulkan build)" ;;
+        *) python3 "$patch" && echo "Applied: $(basename $patch)" ;;
+    esac
 done
+
+# Vulkan presents through VK_KHR_display (SDL's KMSDRM case); this covers an SDL
+# that reports an unknown window system instead.
+python3 /patches/pvr/vulkan-display-fallback.py && echo "Applied: vulkan-display-fallback.py"
 
 # Apply dArkMoss patches
 for patch in /patches/darkmoss/*.py; do
@@ -45,7 +53,8 @@ cmake .. \
     -DUSING_GLES2=ON \
     -DUSING_EGL=OFF \
     -DUSING_FBDEV=OFF \
-    -DVULKAN=OFF \
+    -DVULKAN=ON \
+    -DUSE_VULKAN_DISPLAY_KHR=ON \
     -DUSING_X11_VULKAN=OFF \
     -DUSE_WAYLAND_WSI=OFF \
     -DBUILD_SHARED_LIBS=OFF \
